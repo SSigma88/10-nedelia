@@ -12,6 +12,15 @@ let smoothAngles = {
 
 const SMOOTH_FACTOR = 0.2;
 
+// Соединения точек (скелет руки)
+const connections = [
+  [0,1],[1,2],[2,3],[3,4],       // большой палец
+  [0,5],[5,6],[6,7],[7,8],       // указательный
+  [0,9],[9,10],[10,11],[11,12],  // средний
+  [0,13],[13,14],[14,15],[15,16],// безымянный
+  [0,17],[17,18],[18,19],[19,20] // мизинец
+];
+
 // Камера
 async function setupCamera() {
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -53,6 +62,19 @@ function smooth(prev, current) {
   return prev * (1 - SMOOTH_FACTOR) + current * SMOOTH_FACTOR;
 }
 
+// Рисование линий
+function drawConnections(landmarks) {
+  ctx.strokeStyle = "lime";
+  ctx.lineWidth = 3;
+
+  connections.forEach(([i, j]) => {
+    ctx.beginPath();
+    ctx.moveTo(landmarks[i][0], landmarks[i][1]);
+    ctx.lineTo(landmarks[j][0], landmarks[j][1]);
+    ctx.stroke();
+  });
+}
+
 // Основная логика
 async function main() {
   await setupCamera();
@@ -83,7 +105,7 @@ async function main() {
       const raw2 = angleBetween(middle, ring);
       const raw3 = angleBetween(ring, pinky);
 
-      // Сглаженные углы
+      // Сглаживание
       smoothAngles.a1 = smooth(smoothAngles.a1, raw1);
       smoothAngles.a2 = smooth(smoothAngles.a2, raw2);
       smoothAngles.a3 = smooth(smoothAngles.a3, raw3);
@@ -94,6 +116,9 @@ async function main() {
         Ring-Pinky: ${smoothAngles.a3.toFixed(2)}°
       `;
 
+      // Рисуем соединения
+      drawConnections(landmarks);
+
       // Рисуем точки
       landmarks.forEach(p => {
         ctx.beginPath();
@@ -103,6 +128,13 @@ async function main() {
       });
     }
 
+    requestAnimationFrame(detect);
+  }
+
+  detect();
+}
+
+main();
     requestAnimationFrame(detect);
   }
 
